@@ -17,6 +17,7 @@ Full vulnerability explanations and before-and-after code comparisons are in [`S
 - **User Registration (`POST /register`):** Validates username, email, and password strength; prevents duplicate accounts (`409 Conflict`); hashes passwords using `bcrypt` (12 salt rounds).
 - **Secure Login (`POST /login`):** Protects against SQL injection with parameterized SQLite queries (`?`), verifies `bcrypt` hashes, enforces sliding-window rate limiting (`429 Too Many Requests`), and issues signed `HS256` JWT tokens.
 - **Protected Session Endpoint (`GET /me`):** Requires a valid `Authorization: Bearer <token>` header and returns only public user fields (never password hashes).
+- **Authenticated Password Change (`POST /change-password` — Task 12):** Allows signed-in users to rotate passwords securely after verifying their current password and validating new password strength.
 - **Safe Error Handling:** Returns generic `"Invalid username or password."` errors and masks internal database exceptions.
 - **Educational Vulnerable Draft (`vulnerable_login.py`):** Preserved for side-by-side security demonstration and automated SQLi proof-of-exploit testing.
 
@@ -41,8 +42,9 @@ Full vulnerability explanations and before-and-after code comparisons are in [`S
 Task11-Security-Review-of-AI-Code/
 ├── .env.example             # Safe environment variable template (no real secrets)
 ├── .gitignore               # Excludes .venv, __pycache__, .env, and *.db files
-├── README.md                # Project documentation and setup guide
-├── SECURITY_REVIEW.md       # Detailed vulnerability audit and before/after fixes
+├── README.md                       # Project documentation and setup guide
+├── SECURITY_REVIEW.md              # Detailed vulnerability audit and before/after fixes
+├── TASK12_GIT_WORKFLOW_REPORT.md   # Task 12 feature branch, commits, PR & code review report
 ├── requirements.txt         # Python dependencies
 ├── vulnerable_login.py      # Initial insecure AI-generated draft (reference only)
 ├── config.py                # Environment-driven configuration loader
@@ -121,9 +123,9 @@ Run the full `pytest` suite inside your activated virtual environment:
 pytest -v test_security.py
 ```
 
-**Observed Output:**
+**Observed Output (Task 12 feature branch):**
 ```text
-12 passed, 1 warning in 9.28s
+14 passed, 1 warning in 15.59s
 ```
 
 ---
@@ -149,6 +151,30 @@ curl -X POST http://127.0.0.1:8000/login \
 curl http://127.0.0.1:8000/me \
   -H "Authorization: Bearer <access_token>"
 ```
+
+### 4. Change Password (`POST /change-password` — Task 12 Feature)
+```bash
+curl -X POST http://127.0.0.1:8000/change-password \
+  -H "Authorization: Bearer <access_token>" \
+  -H "Content-Type: application/json" \
+  -d "{\"current_password\":\"StrongPass!123\",\"new_password\":\"NewStrong!456\"}"
+```
+
+---
+
+## Task 12 – Git Workflow with AI
+
+This repository also includes **Internship Task 12 – Git Workflow with AI** on feature branch `feature/task-12-git-workflow`:
+
+- **Feature Branch:** `feature/task-12-git-workflow` (branched from `main`)
+- **Changes Implemented:** Added authenticated `POST /change-password` in `app.py`, parameterized `get_password_hash_by_id` and `update_password_hash` in `database.py`, and 2 new `pytest` security tests (`test_13` & `test_14`) in `test_security.py`.
+- **Git Workflow Followed:** `main` -> create feature branch -> implement feature -> review AI suggestions -> run all 14 tests -> make small conventional commits -> push branch & prepare Pull Request (awaiting approval before merging into `main`).
+- **Commit Message Examples:**
+  - `feat(db): add parameterized password hash lookup and update queries`
+  - `feat(auth): add authenticated POST /change-password endpoint`
+  - `test(security): add pytest tests for password change flow and validation`
+- **Pull Request & Code Review Details:** See [`TASK12_GIT_WORKFLOW_REPORT.md`](./TASK12_GIT_WORKFLOW_REPORT.md) for the complete PR description, line-by-line review notes, and testing evidence.
+- **What I Learned (Task 12):** Keeping new features on a dedicated branch protects `main`, small Conventional Commits clarify every change for reviewers, and human review of AI-generated code and commit messages prevents subtle security and documentation mistakes.
 
 ---
 
