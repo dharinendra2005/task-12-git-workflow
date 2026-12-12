@@ -1,4 +1,4 @@
-# Task 11 – Security Review of AI Code (Secure FastAPI Login Backend)
+# Task 12– Security Review of AI Code (Secure FastAPI Login Backend)
 
 A beginner-friendly, security-reviewed Python **FastAPI** authentication backend demonstrating how to identify, fix, and test common vulnerabilities in AI-generated code (**SQL injection**, **plain-text password storage**, **missing input validation**, **hardcoded secrets**, and **missing rate limiting**).
 
@@ -6,7 +6,7 @@ A beginner-friendly, security-reviewed Python **FastAPI** authentication backend
 
 ## Project Description
 
-In **Internship Task 11 – Security Review of AI Code**, we first examine an intentionally insecure AI-generated login prototype ([`vulnerable_login.py`](./vulnerable_login.py)) and then build a cleanly structured, secured FastAPI backend ([`app.py`](./app.py)) with parameterized SQLite queries, `bcrypt` password hashing, strict input validation, signed JWT tokens, sliding-window login rate limiting, and 12 automated `pytest` security tests.
+In **Internship Task 12 – Security Review of AI Code**, we first examine an intentionally insecure AI-generated login prototype ([`vulnerable_login.py`](./vulnerable_login.py)) and then build a cleanly structured, secured FastAPI backend ([`app.py`](./app.py)) with parameterized SQLite queries, `bcrypt` password hashing, strict input validation, signed JWT tokens, sliding-window login rate limiting, and 12 automated `pytest` security tests.
 
 Full vulnerability explanations and before-and-after code comparisons are in [`SECURITY_REVIEW.md`](./SECURITY_REVIEW.md).
 
