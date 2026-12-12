@@ -46,6 +46,13 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class ChangePasswordRequest(BaseModel):
+    """Request schema for authenticated password updates."""
+
+    current_password: str
+    new_password: str
+
+
 def create_app(settings: Optional[Settings] = None) -> FastAPI:
     """Create and configure a FastAPI application instance."""
     cfg = settings or load_settings()
@@ -185,6 +192,43 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     def read_current_user(current_user=Depends(get_current_user)):
         """Return public profile fields for the currently authenticated user."""
         return {"user": current_user}
+
+    @app.post("/change-password")
+    def change_password(
+        payload: ChangePasswordRequest,
+        current_user=Depends(get_current_user),
+    ):
+        """Allow an authenticated user to rotate their password securely."""
+        if not payload.current_password or not payload.current_password.strip():
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Current password cannot be empty.",
+            )
+
+        stored_hash = app.state.repo.get_password_hash_by_id(current_user["id"])
+        if not stored_hash or not verify_password(payload.current_password, stored_hash):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Current password is incorrect.",
+            )
+
+        try:
+            new_password = validate_password_strength(payload.new_password)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=str(exc),
+            ) from exc
+
+        if new_password == payload.current_password:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="New password must be different from the current password.",
+            )
+
+        updated_hash = hash_password(new_password)
+        app.state.repo.update_password_hash(current_user["id"], updated_hash)
+        return {"message": "Password updated successfully."}
 
     return app
 
