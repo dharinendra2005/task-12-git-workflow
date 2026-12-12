@@ -281,3 +281,101 @@ def test_12_protected_me_endpoint_rejects_invalid_tokens(test_context):
     client, _ = test_context
     assert client.get("/me").status_code == 401
     assert client.get("/me", headers={"Authorization": "Bearer invalid.token.here"}).status_code == 401
+
+
+def test_13_change_password_success_and_login_with_new_password(test_context):
+    client, db_file = test_context
+    old_pwd = "OldStrong!123"
+    new_pwd = "NewStrong!456"
+
+    client.post(
+        "/register",
+        json={"username": "rotate_user", "email": "rotate@example.com", "password": old_pwd},
+    )
+    login_res = client.post("/login", json={"username": "rotate_user", "password": old_pwd})
+    token = login_res.json()["access_token"]
+
+    change_res = client.post(
+        "/change-password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"current_password": old_pwd, "new_password": new_pwd},
+    )
+    assert change_res.status_code == 200
+    assert change_res.json()["message"] == "Password updated successfully."
+
+    # Old password must no longer work; new password must work
+    assert client.post("/login", json={"username": "rotate_user", "password": old_pwd}).status_code == 401
+    new_login = client.post("/login", json={"username": "rotate_user", "password": new_pwd})
+    assert new_login.status_code == 200
+
+    # Confirm DB stores new bcrypt hash, not plain text
+    conn = sqlite3.connect(db_file)
+    stored_hash = conn.execute(
+        "SELECT password_hash FROM users WHERE username = ?",
+        ("rotate_user",),
+    ).fetchone()[0]
+    conn.close()
+    assert stored_hash != new_pwd
+    assert stored_hash.startswith("$2")
+    assert verify_password(new_pwd, stored_hash) is True
+
+
+def test_14_change_password_rejects_wrong_weak_same_and_unauthenticated(test_context):
+    client, _ = test_context
+    old_pwd = "OldStrong!123"
+
+    # Unauthenticated request rejected
+    assert (
+        client.post(
+            "/change-password",
+            json={"current_password": old_pwd, "new_password": "NewStrong!456"},
+        ).status_code
+        == 401
+    )
+
+    client.post(
+        "/register",
+        json={"username": "guard_user", "email": "guard@example.com", "password": old_pwd},
+    )
+    token = client.post("/login", json={"username": "guard_user", "password": old_pwd}).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Wrong current password -> 401
+    assert (
+        client.post(
+            "/change-password",
+            headers=headers,
+            json={"current_password": "WrongOld!999", "new_password": "NewStrong!456"},
+        ).status_code
+        == 401
+    )
+
+    # Empty current password -> 422
+    assert (
+        client.post(
+            "/change-password",
+            headers=headers,
+            json={"current_password": "   ", "new_password": "NewStrong!456"},
+        ).status_code
+        == 422
+    )
+
+    # Weak new password -> 422
+    assert (
+        client.post(
+            "/change-password",
+            headers=headers,
+            json={"current_password": old_pwd, "new_password": "weak"},
+        ).status_code
+        == 422
+    )
+
+    # Reusing identical password -> 422
+    assert (
+        client.post(
+            "/change-password",
+            headers=headers,
+            json={"current_password": old_pwd, "new_password": old_pwd},
+        ).status_code
+        == 422
+    )
