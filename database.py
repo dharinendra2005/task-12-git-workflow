@@ -100,3 +100,21 @@ class UserRepository:
                 (user_id,),
             ).fetchone()
             return dict(row) if row else None
+
+    def get_password_hash_by_id(self, user_id: int) -> Optional[str]:
+        """Fetch only the stored bcrypt password hash for an authenticated user ID."""
+        with self._connection() as conn:
+            row = conn.execute(
+                "SELECT password_hash FROM users WHERE id = ?",
+                (user_id,),
+            ).fetchone()
+            return str(row["password_hash"]) if row else None
+
+    def update_password_hash(self, user_id: int, new_password_hash: str) -> bool:
+        """Update a user's stored bcrypt password hash using parameterized SQL."""
+        with self._connection() as conn:
+            cursor = conn.execute(
+                "UPDATE users SET password_hash = ? WHERE id = ?",
+                (new_password_hash, user_id),
+            )
+            return cursor.rowcount > 0
